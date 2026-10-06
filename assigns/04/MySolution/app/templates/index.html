@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LAMBDA Front-End</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>LAMBDA Front-End</h1>
+
+    {% if notice %}
+      <p class="notice notice-{{ notice.kind }}" role="status">{{ notice.text }}</p>
+    {% endif %}
+    {% if model.pending_error %}
+      <p class="notice notice-error" role="alert">{{ model.pending_error }}</p>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data">
+
+    <section aria-labelledby="source-heading">
+      <h2 id="source-heading">Load source</h2>
+        <label for="source-choice">Source</label>
+        <select id="source-choice" name="source_choice" {% if model.busy %}disabled{% endif %}>
+          <option value="manual">Manual input</option>
+          <option value="file">Choose file</option>
+          <option value="factorial">Factorial (canned)</option>
+          <option value="fibonacci">Fibonacci (canned)</option>
+        </select>
+        <label for="source-file">UTF-8 file</label>
+        <input id="source-file" type="file" name="source_file" accept=".py,.txt,text/plain" {% if model.busy %}disabled{% endif %}>
+        <button type="submit" name="load" value="1" {% if model.busy %}disabled{% endif %}>Load source</button>
+    </section>
+
+    <section aria-labelledby="editor-heading">
+      <h2 id="editor-heading">Source editor</h2>
+      <p>
+        Applied source:
+        <span>{{ model.source_name or "None" }}</span>
+        · Revision: <span>{{ model.source_revision or "None" }}</span>
+      </p>
+        <label for="source-name">Source name</label>
+        <input id="source-name" name="source_name" value="{{ model.pending_name }}" {% if model.busy %}disabled{% endif %}>
+        <label for="source-text">Constructor expression</label>
+        <textarea id="source-text" name="source_text" rows="14" cols="90" {% if model.busy %}disabled{% endif %}>{{ model.pending_text }}</textarea>
+        <button type="submit" name="apply" value="1" {% if model.busy %}disabled{% endif %}>Apply changes</button>
+        <button type="submit" name="discard" value="1" {% if model.busy %}disabled{% endif %}>Discard changes</button>
+    </section>
+
+    <section aria-labelledby="actions-heading">
+      <h2 id="actions-heading">Actions</h2>
+        {% for action in action_names %}
+          <button type="submit" name="operation" value="{{ action }}" {% if model.busy or (action == 'execute' and not model.execute_available) %}disabled{% endif %}>{{ action|title }}</button>
+        {% endfor %}
+      {% if not model.execute_available %}
+        <p>Execute is disabled until Compile produces generated code for the current revision.</p>
+      {% endif %}
+    </section>
+
+    </form>
+
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      {% if model.results %}
+        {% for result in model.results %}
+          <article class="result">
+            <h3>{{ result.operation.value|title }} · Revision {{ result.source_revision }} · {{ result.status.value }}</h3>
+            <pre>{{ result.message }}</pre>
+          </article>
+        {% endfor %}
+      {% else %}
+        <p>No results yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

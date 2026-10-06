@@ -1,0 +1,1 @@
+D0Elet("fact", D0Efix("f", "n", D0Eif0(D0Eop2("==", D0Evar("n"), D0Eint(0)), D0Eint(1), D0Eop2("*", D0Evar("n"), D0Eapp(D0Evar("f"), D0Eop2("-", D0Evar("n"), D0Eint(1)))))), D0Eapp(D0Evar("fact"), D0Eint(5)))
