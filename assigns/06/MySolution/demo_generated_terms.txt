@@ -1,0 +1,42 @@
+2 + 3 * 4
+(((lam m. (lam n. (lam s. (lam z. ((m s) ((n s) z)))))) (lam s. (lam z. (s (s z))))) (((lam m. (lam n. (lam s. (lam z. ((m (n s)) z))))) (lam s. (lam z. (s (s (s z)))))) (lam s. (lam z. (s (s (s (s z))))))))
+
+2 - 5
+(((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) (lam s. (lam z. (s (s z))))) (lam s. (lam z. (s (s (s (s (s z))))))))
+
+if 2 <= 3 then 7 else 9
+((((((lam m. (lam n. ((lam n. ((n (lam x. (lam t. (lam f. f)))) (lam t. (lam f. t)))) (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) m) n)))) (lam s. (lam z. (s (s z))))) (lam s. (lam z. (s (s (s z)))))) (lam u. (lam s. (lam z. (s (s (s (s (s (s (s z))))))))))) (lam v. (lam s. (lam z. (s (s (s (s (s (s (s (s (s z))))))))))))) (lam w. w))
+
+let x = 3 in (lam y. x + y) 4
+((lam x. ((lam y. (((lam m. (lam n. (lam s. (lam z. ((m s) ((n s) z)))))) x) y)) (lam s. (lam z. (s (s (s (s z)))))))) (lam s. (lam z. (s (s (s z))))))
+
+fst (pair 2 true)
+((lam p. (p (lam a. (lam b. a)))) (((lam a. (lam b. (lam p. ((p a) b)))) (lam s. (lam z. (s (s z))))) (lam t. (lam f. t))))
+
+snd (pair 2 true)
+((lam p. (p (lam a. (lam b. b)))) (((lam a. (lam b. (lam p. ((p a) b)))) (lam s. (lam z. (s (s z))))) (lam t. (lam f. t))))
+
+(lam f. f 3) (lam x. x + 1)
+((lam f. (f (lam s. (lam z. (s (s (s z))))))) (lam x. (((lam m. (lam n. (lam s. (lam z. ((m s) ((n s) z)))))) x) (lam s. (lam z. (s z))))))
+
+true and false
+((((lam t. (lam f. t)) (lam and_true. (lam t. (lam f. f)))) (lam and_false. (lam t. (lam f. f)))) (lam w. w))
+
+false or true
+((((lam t. (lam f. f)) (lam or_true. (lam t. (lam f. t)))) (lam or_false. (lam t. (lam f. t)))) (lam w. w))
+
+if true then 1 else LOOP
+((((lam t. (lam f. t)) (lam u. (lam s. (lam z. (s z))))) (lam v. (((lam g. ((lam x. (g (lam v. ((x x) v)))) (lam x. (g (lam v. ((x x) v)))))) (lam loop. (lam x. (loop x)))) (lam s. (lam z. z))))) (lam w. w))
+
+(lam x. 0) LOOP
+((lam x. (lam s. (lam z. z))) (((lam g. ((lam x. (g (lam v. ((x x) v)))) (lam x. (g (lam v. ((x x) v)))))) (lam loop. (lam x. (loop x)))) (lam s. (lam z. z))))
+
+factorial 4
+(((lam g. ((lam x. (g (lam v. ((x x) v)))) (lam x. (g (lam v. ((x x) v)))))) (lam fact. (lam n. ((((((lam m. (lam n. (((lam p. (lam q. ((p q) (lam t. (lam f. f))))) (((lam m. (lam n. ((lam n. ((n (lam x. (lam t. (lam f. f)))) (lam t. (lam f. t)))) (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) m) n)))) m) n)) (((lam m. (lam n. ((lam n. ((n (lam x. (lam t. (lam f. f)))) (lam t. (lam f. t)))) (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) m) n)))) n) m)))) n) (lam s. (lam z. z))) (lam u. (lam s. (lam z. (s z))))) (lam v. (((lam m. (lam n. (lam s. (lam z. ((m (n s)) z))))) n) (fact (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) n) (lam s. (lam z. (s z)))))))) (lam w. w))))) (lam s. (lam z. (s (s (s (s z)))))))
+
+fibonacci 5
+(((lam g. ((lam x. (g (lam v. ((x x) v)))) (lam x. (g (lam v. ((x x) v)))))) (lam fib. (lam n. ((((((lam m. (lam n. ((lam n. ((n (lam x. (lam t. (lam f. f)))) (lam t. (lam f. t)))) (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) m) n)))) n) (lam s. (lam z. (s z)))) (lam u. n)) (lam v. (((lam m. (lam n. (lam s. (lam z. ((m s) ((n s) z)))))) (fib (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) n) (lam s. (lam z. (s z)))))) (fib (((lam m. (lam n. ((n (lam n. (lam s. (lam z. (((n (lam g. (lam h. (h (g s))))) (lam u. z)) (lam u. u)))))) m))) n) (lam s. (lam z. (s (s z))))))))) (lam w. w))))) (lam s. (lam z. (s (s (s (s (s z))))))))
+
+LOOP
+(((lam g. ((lam x. (g (lam v. ((x x) v)))) (lam x. (g (lam v. ((x x) v)))))) (lam loop. (lam x. (loop x)))) (lam s. (lam z. z)))
+
