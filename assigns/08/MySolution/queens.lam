@@ -1,0 +1,162 @@
+# N-Queens as a continuation-passing backtracking search that produces a lazy
+# stream of events. This file is a sequence of declarations (loaded with
+# d0cls_parse by solver.py), not a single expression.
+#
+# Board: List[sint], one column per filled row, NEWEST ROW FIRST. The head is
+# the queen directly above the next row (distance 1), the next is distance 2, ...
+# Invariant: length(board) == row, and no two queens attack each other.
+#
+# Event = (kind, column, row, board); unused column/row are -1.
+#   kind: 0 try, 1 place, 2 reject, 3 backtrack, 4 solution, 5 done
+#
+# Strm[Event] is the answer type of every search continuation, so nothing here
+# returns a Boolean or a plain board to a direct-style caller.
+
+# ---------------------------------------------------------------- pure helpers
+
+# conflicts(column, distance, queen): does a queen `distance` rows above, sitting
+# in column `queen`, attack a candidate in `column`? (same column or a diagonal)
+conflicts : (sint, sint, sint) -> bool = lam (p: (sint, sint, sint)) =>
+  if p.2 == p.0 then true
+  else if p.2 == p.0 - p.1 then true
+  else p.2 == p.0 + p.1
+
+# Extending a partial board: one new queen, newest first.
+extend : (sint, List[sint]) -> List[sint] = lam (p: (sint, List[sint])) =>
+  list_cons(p.0, p.1)
+
+# Event constructors. They only build tuples.
+ev_try : (sint, sint, List[sint]) -> (sint, sint, sint, List[sint]) =
+  lam (p: (sint, sint, List[sint])) => (0, p.0, p.1, p.2)
+ev_place : (sint, sint, List[sint]) -> (sint, sint, sint, List[sint]) =
+  lam (p: (sint, sint, List[sint])) => (1, p.0, p.1, p.2)
+ev_reject : (sint, sint, List[sint]) -> (sint, sint, sint, List[sint]) =
+  lam (p: (sint, sint, List[sint])) => (2, p.0, p.1, p.2)
+ev_backtrack : (sint, sint, List[sint]) -> (sint, sint, sint, List[sint]) =
+  lam (p: (sint, sint, List[sint])) => (3, p.0, p.1, p.2)
+ev_solution : List[sint] -> (sint, sint, sint, List[sint]) =
+  lam (board: List[sint]) => (4, 0 - 1, 0 - 1, board)
+ev_done : unit -> (sint, sint, sint, List[sint]) =
+  lam (u: unit) => (5, 0 - 1, 0 - 1, list_nil())
+
+# ------------------------------------------------------------- CPS safety check
+
+# check_safe(column, distance, board, on_safe, on_conflict)
+# Walks the board from the nearest queen outward. Calls on_conflict() at the
+# first collision and on_safe() when the board is used up. Polymorphic in the
+# answer type R so tests can observe which continuation ran; the search
+# instantiates R = Strm[Event].
+check_safe[R] : (sint, sint, List[sint], unit -> R, unit -> R) -> R =
+  fix check(s: (sint, sint, List[sint], unit -> R, unit -> R)): R =>
+    let
+      column = s.0;
+      distance = s.1;
+      board = s.2;
+      on_safe = s.3;
+      on_conflict = s.4
+    in
+      if list_nilq(board) then on_safe()
+      else if conflicts(column, distance, list_head(board)) then on_conflict()
+      else check(column, distance + 1, list_tail(board), on_safe, on_conflict)
+    end
+
+# ------------------------------------------------------------ lazy stream cells
+
+# emit_lazy(event, tail_thunk): a stream cell holding `event`. Nothing runs when
+# the cell is built; forcing it yields the event with an unforced tail, and the
+# tail_thunk (which continues the search) runs only when that tail is forced.
+emit_lazy : ((sint, sint, sint, List[sint]),
+             unit -> Strm[(sint, sint, sint, List[sint])])
+            -> Strm[(sint, sint, sint, List[sint])] =
+  lam (p: ((sint, sint, sint, List[sint]),
+           unit -> Strm[(sint, sint, sint, List[sint])])) =>
+    lazy_make(lam (u: unit) =>
+      stcn_cons(p.0, lazy_make(lam (v: unit) => lazy_eval(p.1()))))
+
+empty_events : unit -> Strm[(sint, sint, sint, List[sint])] =
+  lam (u: unit) => lazy_make(lam (v: unit) => stcn_nil())
+
+# -------------------------------------------------------------- the CPS search
+
+# queens_search(size, on_solution, on_exhausted)
+#   on_solution(board, resume) : success continuation. Receives the finished
+#       board and `resume`, the failure continuation that continues the search
+#       after this solution.
+#   on_exhausted()             : failure continuation of the current search
+#       point. At the root it ends the stream; inside a branch it backtracks to
+#       the next column of the enclosing row.
+# Depth-first: rows top to bottom, columns left to right. (try_column of the
+# design is merged into this one function because LAMBDA3 has no mutual
+# recursion: column == 0 means "start a row", column == size means "row full".)
+queens_search :
+  (sint,
+   (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])
+     -> Strm[(sint, sint, sint, List[sint])],
+   unit -> Strm[(sint, sint, sint, List[sint])])
+  -> Strm[(sint, sint, sint, List[sint])] =
+  lam (top: (sint,
+             (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])
+               -> Strm[(sint, sint, sint, List[sint])],
+             unit -> Strm[(sint, sint, sint, List[sint])])) =>
+    let
+      size = top.0;
+      search :
+        (sint, sint, List[sint],
+         (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])
+           -> Strm[(sint, sint, sint, List[sint])],
+         unit -> Strm[(sint, sint, sint, List[sint])])
+        -> Strm[(sint, sint, sint, List[sint])] =
+        fix search(s: (sint, sint, List[sint],
+                       (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])
+                         -> Strm[(sint, sint, sint, List[sint])],
+                       unit -> Strm[(sint, sint, sint, List[sint])])):
+            Strm[(sint, sint, sint, List[sint])] =>
+          let
+            row = s.0;
+            column = s.1;
+            board = s.2;
+            on_solution = s.3;
+            on_exhausted = s.4
+          in
+            if row == size then on_solution(board, on_exhausted)
+            else if column == size then on_exhausted()
+            else
+              emit_lazy(ev_try(column, row, board), lam (u: unit) =>
+                check_safe(column, 1, board,
+                  # on_safe: place the queen and search the next row. The
+                  # failure continuation handed down backtracks and resumes
+                  # this row at column + 1.
+                  lam (v: unit) =>
+                    let next_board = extend(column, board)
+                    in
+                      emit_lazy(ev_place(column, row, next_board), lam (w: unit) =>
+                        search(row + 1, 0, next_board, on_solution,
+                          lam (x: unit) =>
+                            emit_lazy(ev_backtrack(column, row, board), lam (y: unit) =>
+                              search(row, column + 1, board,
+                                     on_solution, on_exhausted))))
+                    end,
+                  # on_conflict: record the rejection, resume at column + 1.
+                  lam (v: unit) =>
+                    emit_lazy(ev_reject(column, row, board), lam (w: unit) =>
+                      search(row, column + 1, board, on_solution, on_exhausted))))
+          end
+    in
+      search(0, 0, list_nil(), top.1, top.2)
+    end
+
+# Success continuation of the full puzzle: emit `solution`, then resume.
+solution_cont :
+  (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])
+    -> Strm[(sint, sint, sint, List[sint])] =
+  lam (p: (List[sint], unit -> Strm[(sint, sint, sint, List[sint])])) =>
+    emit_lazy(ev_solution(p.0), p.1)
+
+# Failure continuation at the root: emit `done`, then the empty stream.
+root_exhausted : unit -> Strm[(sint, sint, sint, List[sint])] =
+  lam (u: unit) => emit_lazy(ev_done(), empty_events)
+
+# The stream of events for a size x size board. Calling this builds a single
+# suspended cell; no search runs until the stream is forced.
+queens_stream : sint -> Strm[(sint, sint, sint, List[sint])] =
+  lam (size: sint) => queens_search(size, solution_cont, root_exhausted)

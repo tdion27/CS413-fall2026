@@ -1,0 +1,12 @@
+{
+  "name": "queens-client-tests",
+  "private": true,
+  "type": "module",
+  "description": "Test tooling for the static browser client (the client itself needs no build step or dependencies).",
+  "scripts": {
+    "test": "node --test client_tests/"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}

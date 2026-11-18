@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animated N-Queens</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Animated N-Queens</h1>
+    <p class="lede">A backtracking search written in LAMBDA3 using continuations,
+      streamed one event at a time. Each event is fetched only when it is needed.</p>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <div class="layout">
+      <section class="board-panel" aria-label="Chessboard">
+        <div id="board" class="board" role="grid" aria-label="N-Queens board"></div>
+        <p id="status" class="status" aria-live="polite">Press Start to begin the search.</p>
+        <ul class="legend" aria-label="Legend">
+          <li><span class="swatch try">?</span> trying</li>
+          <li><span class="swatch place">&#9819;&#xFE0E;</span> placed</li>
+          <li><span class="swatch reject">&#10005;</span> rejected</li>
+          <li><span class="swatch backtrack">&#8617;</span> backtrack</li>
+          <li><span class="swatch solution">&#9819;&#xFE0E;</span> solution</li>
+        </ul>
+      </section>
+
+      <section class="side-panel">
+        <div class="controls" role="group" aria-label="Controls">
+          <button id="btn-start" type="button" class="primary">Start</button>
+          <button id="btn-step" type="button">Step</button>
+          <button id="btn-play" type="button" aria-pressed="false">Play</button>
+          <button id="btn-next" type="button">Next solution</button>
+          <button id="btn-reset" type="button">Reset</button>
+        </div>
+
+        <div class="settings">
+          <label>Board size
+            <select id="size">
+              <option>4</option><option>5</option><option>6</option><option>7</option>
+              <option selected>8</option><option>9</option><option>10</option>
+            </select>
+          </label>
+          <label>Speed
+            <input id="speed" type="range" min="1" max="10" value="4">
+            <span id="speed-label" class="hint"></span>
+          </label>
+        </div>
+
+        <dl class="stats">
+          <div><dt>Solutions found</dt><dd id="stat-solutions">0</dd></div>
+          <div><dt>Search</dt><dd id="stat-phase">Not started</dd></div>
+          <div><dt>Events</dt><dd id="stat-events">0</dd></div>
+          <div><dt>Placements</dt><dd id="stat-placements">0</dd></div>
+          <div><dt>Backtracks</dt><dd id="stat-backtracks">0</dd></div>
+        </dl>
+
+        <h2>Event log</h2>
+        <ol id="log" class="log" aria-label="Event log"></ol>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/static/js/main.js"></script>
+</body>
+</html>
