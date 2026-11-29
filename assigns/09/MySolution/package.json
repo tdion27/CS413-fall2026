@@ -1,0 +1,8 @@
+{
+  "name": "lambda-studio-db-client-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for the LAMBDA-studio browser client (no runtime dependencies).",
+  "scripts": { "test": "node --test client_tests/" },
+  "devDependencies": { "jsdom": "^27.0.0" }
+}
