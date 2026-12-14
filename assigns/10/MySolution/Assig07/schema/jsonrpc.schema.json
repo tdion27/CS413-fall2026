@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/lambda3-rpc/jsonrpc.schema.json",
+  "title": "LAMBDA3 JSON-RPC 2.0 envelopes",
+  "description": "Request and response envelopes for POST /rpc. Use #/$defs/httpRequestBody to validate a request body and #/$defs/httpResponseBody to validate a non-empty response body. Per-method params and results are in #/$defs/methods.",
+  "$defs": {
+    "id": {
+      "description": "Request identifier: string, number, or null.",
+      "type": ["string", "number", "null"]
+    },
+
+    "request": {
+      "description": "One JSON-RPC 2.0 call. Omitting id makes it a notification.",
+      "type": "object",
+      "required": ["jsonrpc", "method"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "method": { "type": "string" },
+        "params": { "type": "object" },
+        "id": { "$ref": "#/$defs/id" }
+      }
+    },
+
+    "batchRequest": {
+      "description": "A nonempty array of requests (at most 50). Members that are not request objects are answered with Invalid Request, so they are not constrained here.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50
+    },
+
+    "httpRequestBody": {
+      "oneOf": [
+        { "$ref": "#/$defs/request" },
+        { "$ref": "#/$defs/batchRequest" }
+      ]
+    },
+
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "integer" },
+        "message": { "type": "string" },
+        "data": {
+          "description": "Optional structured detail; shapes are listed per code in RPC.md."
+        }
+      }
+    },
+
+    "successResponse": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "result"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/id" },
+        "result": {}
+      },
+      "not": { "required": ["error"] }
+    },
+
+    "errorResponse": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "error"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/id" },
+        "error": { "$ref": "#/$defs/error" }
+      },
+      "not": { "required": ["result"] }
+    },
+
+    "response": {
+      "oneOf": [
+        { "$ref": "#/$defs/successResponse" },
+        { "$ref": "#/$defs/errorResponse" }
+      ]
+    },
+
+    "batchResponse": {
+      "description": "Responses for the valid calls and invalid members of a batch, in no guaranteed order. Match by id.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/response" }
+    },
+
+    "httpResponseBody": {
+      "description": "Body of an HTTP 200 reply. Notifications and notification-only batches get HTTP 204 with no body, so there is nothing to validate.",
+      "oneOf": [
+        { "$ref": "#/$defs/response" },
+        { "$ref": "#/$defs/batchResponse" }
+      ]
+    },
+
+    "methods": {
+      "description": "Params and result shapes per method (not used by the envelope definitions above).",
+      "service.health": {
+        "params": { "type": "object", "maxProperties": 0 },
+        "result": {
+          "type": "object",
+          "required": ["status", "version"],
+          "properties": {
+            "status": { "const": "ok" },
+            "version": { "const": "1.0" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "lambda.typecheck": {
+        "params": { "$ref": "#/$defs/sourceParams" },
+        "result": {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "type": "string" } },
+          "additionalProperties": false
+        }
+      },
+      "lambda.interpret": {
+        "params": { "$ref": "#/$defs/sourceParams" },
+        "result": {
+          "type": "object",
+          "required": ["type", "value"],
+          "properties": {
+            "type": { "type": "string" },
+            "value": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "lambda.compile": {
+        "params": {
+          "type": "object",
+          "required": ["source", "target"],
+          "properties": {
+            "source": { "$ref": "#/$defs/source" },
+            "target": { "enum": ["python", "javascript"] }
+          },
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "required": ["target", "code"],
+          "properties": {
+            "target": { "enum": ["python", "javascript"] },
+            "code": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+
+    "source": {
+      "description": "LAMBDA3 source text: nonempty after trimming whitespace, at most 65536 UTF-8 bytes.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+
+    "sourceParams": {
+      "type": "object",
+      "required": ["source"],
+      "properties": { "source": { "$ref": "#/$defs/source" } },
+      "additionalProperties": false
+    }
+  }
+}
